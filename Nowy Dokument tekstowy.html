@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kalkulator bułek – skalowanie przepisu</title>
+  <style>
+    body { font-family: system-ui, Arial, sans-serif; margin: 24px; max-width: 820px; }
+    h1 { margin: 0 0 6px; text-align: center; }
+    .muted { color: #555; margin-top: 0; text-align: center; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 18px 0; }
+    .card { border: 1px solid #ddd; border-radius: 12px; padding: 14px; }
+    label { display: block; font-weight: 700; margin-bottom: 6px; }
+    input { width: 100%; padding: 10px; font-size: 16px; }
+    .row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dashed #e6e6e6; }
+    .row:last-child { border-bottom: 0; }
+    .btns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+    button { padding: 10px 14px; font-size: 15px; border-radius: 10px; border: 1px solid #ccc; background: #f7f7f7; cursor: pointer; }
+    button:hover { background: #efefef; }
+    .pill { display:inline-block; padding: 4px 10px; border:1px solid #ddd; border-radius:999px; font-size: 13px; color:#444; }
+
+    .hero { text-align: center; margin-bottom: 20px; }
+    .hero img {
+      width: 100%;
+      max-width: 420px;
+      border-radius: 16px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+    }
+
+    .print-note { margin-top: 12px; color:#444; font-size: 14px; }
+    .print-note strong { font-weight: 800; }
+
+    @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+
+    /* DRUK */
+    @media print {
+      body { margin: 0; font-size: 14px; max-width: none; }
+      .btns, #rolls { display: none !important; }
+      .hero img { max-width: 260px; box-shadow: none; }
+      .card { border: none; box-shadow: none; }
+      .grid { gap: 10px; }
+      h1 { margin-bottom: 10px; }
+      .muted { margin-bottom: 10px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="hero">
+    <img
+      src="https://images.unsplash.com/photo-1608198093002-ad4e005484ec?q=80&w=900&auto=format&fit=crop"
+      alt="Świeże bułki">
+    <p class="muted" style="margin-top:10px;">
+      Przepis bazowy: <strong>8 bułek</strong> • <span class="pill">Hydracja w opisie: 65%</span>
+    </p>
+  </div>
+
+  <h1>Kalkulator bułek (skalowanie przepisu)</h1>
+  <p class="muted">Wpisz liczbę bułek – składniki przeliczają się proporcjonalnie i zaokrąglają <strong>w górę</strong> do pełnych jednostek.</p>
+
+  <div class="grid">
+    <div class="card">
+      <label for="rolls">Ile bułek chcesz zrobić?</label>
+      <input id="rolls" type="number" min="1" step="1" value="8" />
+
+      <div class="btns">
+        <button id="calcBtn" type="button">Przelicz</button>
+        <button id="resetBtn" type="button">Reset do 8</button>
+        <button id="copyBtn" type="button">Kopiuj wynik</button>
+        <button id="printBtn" type="button">Drukuj</button>
+      </div>
+
+      <p class="print-note">
+        Współczynnik skali: <strong><span id="factor">—</span>x</strong><br>
+        (Drukuj → zapis jako PDF albo druk na kartce)
+      </p>
+    </div>
+
+    <div class="card" id="resultCard">
+      <div class="row">
+        <div>Mleko</div>
+        <div><strong><span id="milk">—</span> ml</strong></div>
+      </div>
+      <div class="row">
+        <div>Mąka chlebowa 750</div>
+        <div><strong><span id="breadFlour">—</span> g</strong></div>
+      </div>
+      <div class="row">
+        <div>Mąka żytnia 1400</div>
+        <div><strong><span id="ryeFlour">—</span> g</strong></div>
+      </div>
+      <div class="row">
+        <div>Jogurt grecki</div>
+        <div><strong><span id="yogurt">—</span> g</strong></div>
+      </div>
+      <div class="row">
+        <div>Cukier</div>
+        <div><strong><span id="sugar">—</span> g</strong></div>
+      </div>
+      <div class="row">
+        <div>Sól</div>
+        <div><strong><span id="salt">—</span> g</strong></div>
+      </div>
+      <div class="row">
+        <div>Drożdże</div>
+        <div><strong><span id="yeast">—</span> g</strong></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    // BAZA: przepis na 8 bułek
+    const BASE_ROLLS = 8;
+    const BASE = {
+      milk_ml: 300,
+      breadFlour_g: 400,
+      ryeFlour_g: 60,
+      yogurt_g: 50,
+      sugar_g: 6,
+      salt_g: 6,
+      yeast_g: 7
+    };
+
+    // Zaokrąglanie ZAWSZE w górę do pełnych jednostek
+    function roundUp(x) {
+      return Math.ceil(x);
+    }
+
+    function calc() {
+      const rolls = Number($("rolls").value);
+      const factor = rolls / BASE_ROLLS;
+
+      $("factor").textContent = (Math.round(factor * 1000) / 1000).toString();
+
+      $("milk").textContent       = roundUp(BASE.milk_ml * factor);
+      $("breadFlour").textContent = roundUp(BASE.breadFlour_g * factor);
+      $("ryeFlour").textContent   = roundUp(BASE.ryeFlour_g * factor);
+      $("yogurt").textContent     = roundUp(BASE.yogurt_g * factor);
+      $("sugar").textContent      = roundUp(BASE.sugar_g * factor);
+      $("salt").textContent       = roundUp(BASE.salt_g * factor);
+      $("yeast").textContent      = roundUp(BASE.yeast_g * factor);
+    }
+
+    function resetAll() {
+      $("rolls").value = BASE_ROLLS;
+      calc();
+    }
+
+    async function copyResult() {
+      const text =
+`Bułki – przeliczone składniki
+Liczba bułek: ${$("rolls").value}
+Skala: ${$("factor").textContent}x
+
+Mleko: ${$("milk").textContent} ml
+Mąka chlebowa 750: ${$("breadFlour").textContent} g
+Mąka żytnia 1400: ${$("ryeFlour").textContent} g
+Jogurt grecki: ${$("yogurt").textContent} g
+Cukier: ${$("sugar").textContent} g
+Sól: ${$("salt").textContent} g
+Drożdże: ${$("yeast").textContent} g`;
+
+      try {
+        await navigator.clipboard.writeText(text);
+        alert("Skopiowano do schowka.");
+      } catch (e) {
+        alert("Nie udało się skopiować (blokada przeglądarki).");
+      }
+    }
+
+    $("calcBtn").addEventListener("click", calc);
+    $("resetBtn").addEventListener("click", resetAll);
+    $("copyBtn").addEventListener("click", copyResult);
+    $("printBtn").addEventListener("click", () => window.print());
+    $("rolls").addEventListener("input", calc);
+
+    calc();
+  </script>
+</body>
+</html>
